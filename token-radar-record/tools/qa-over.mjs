@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [index] = process.argv.slice(2);
 const browser = await chromium.launch();
-const views = ['', 'verdict=Farm&sort=net&dir=-1', 'tab=traded', 'tab=aside', 'tab=model', 'open=mezzanine', 'q=zzzz'];
+const views = ['', 'verdict=Farm&sort=net&dir=-1', 'tab=traded', 'tab=aside', 'tab=model', 'open=goonfi', 'q=zzzz'];
 const widths = [1920, 1700, 1620, 1619, 1600, 1440, 1439, 1400, 1300, 1280, 1261, 1260, 1181, 1180, 1152, 1121, 1120, 1101, 1061, 1060, 1024, 961, 960, 921, 920, 900, 840, 800, 768, 761, 760, 700, 640, 601, 600, 561, 560, 521, 480, 430, 390, 360];
 let bad = 0;
 for (const hash of views) {

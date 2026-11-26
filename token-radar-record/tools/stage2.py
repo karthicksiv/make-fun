@@ -2,7 +2,7 @@
 # whole, with its license beside it. Any other stock skill goes up with its name and description and a note
 # in place of its body, since the entrant holds no license to pass its text on. The real files never change.
 import os, shutil, sys
-home, stage = '/root/.claude', sys.argv[1]
+home, stage = os.path.expanduser('~/.claude'), sys.argv[1]
 shutil.rmtree(stage, ignore_errors=True)
 whole, noted = [], []
 for root, _, files in os.walk(os.path.join(home, 'skills')):

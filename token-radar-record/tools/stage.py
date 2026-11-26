@@ -1,7 +1,7 @@
 # Stage a copy of the Claude config directory for the transcript bundle: the session log as it is, and each
 # instruction file (stock skill) with its front matter kept and its body replaced by a redaction note.
 import os, shutil, sys
-home, stage = '/root/.claude', sys.argv[1]
+home, stage = os.path.expanduser('~/.claude'), sys.argv[1]
 shutil.rmtree(stage, ignore_errors=True)
 proj = 'projects/-home-user-make-fun'
 os.makedirs(os.path.join(stage, proj))

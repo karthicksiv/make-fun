@@ -25,10 +25,10 @@ check('CSV export downloads the rows shown', csv.length === 41 && csv[0].startsW
 check('CSV rows carry the plan', /,(Farm|Thin|Skip),-?\d/.test(csv[1]), csv[1]);
 check('readout links open a farm', await (async () => { await page.locator('dd [data-open]').first().click(); return (await page.locator('.detail h2').count()) === 1; })());
 await page.keyboard.press('Escape');
-check('the not-ranked link opens the set-aside tab', await (async () => { await page.locator('dd .more').click(); return (await page.locator('#rows tbody tr').count()) === 144 && /never ranked/.test(await page.locator('.note').innerText()) && /^Bybit/.test(await page.locator('#rows tbody tr').first().innerText()); })(), await page.locator('#rows tbody tr').count());
+check('the not-ranked link opens the set-aside tab', await (async () => { await page.locator('dd .more').click(); return (await page.locator('#rows tbody tr').count()) === Number((await page.locator('.top nav button.on small').innerText()).trim()) && /never ranked/.test(await page.locator('.note').innerText()) && /^Bybit/.test(await page.locator('#rows tbody tr').first().innerText()); })(), await page.locator('#rows tbody tr').count());
 await page.goto(page.url().split('#')[0] + '#'); await page.waitForSelector('#rows table');
-check('every row shows its cost and its minutes', (await page.locator('#rows tbody tr .cost').count()) === 198 && /\$[\d.]+( fees)? · \d+ min/.test(await page.locator('#rows tbody tr .cost').first().innerText()), await page.locator('#rows tbody tr .cost').first().innerText());
+check('every row shows its cost and its minutes', (await page.locator('#rows tbody tr .cost').count()) === (await page.locator('#rows tbody tr').count()) && /\$[\d.]+( fees)? · \d+ min/.test(await page.locator('#rows tbody tr .cost').first().innerText()), await page.locator('#rows tbody tr .cost').first().innerText());
 check('the coverage meter has three parts', (await page.locator('.meter i').count()) === 3);
-check('the evidence holds both fits and the tests', (await page.locator('.proof svg.chart').count()) === 2 && (await page.locator('.proof .tests tbody tr').count()) === 5);
+check('the evidence holds both fits and the tests', (await page.locator('.proof svg.chart').count()) === 2 && (await page.locator('.proof .tests').count()) === 2 && (await page.locator('.proof .tests tr.used').count()) >= 2 && (await page.locator('.proof .tests tbody tr').count()) === 10);
 check('no page errors', errors.length === 0, errors);
 await browser.close();

@@ -11,7 +11,7 @@ while [ $i -lt 80 ]; do
     cd "$S/fetched/kit/token-radar-01-kit" && node cli/makefun.mjs submit --competition token-radar-01 \
       --repo-url https://github.com/karthicksiv/make-fun --commit faf0349d5ded2294165a7bd06251ab814f81699e \
       --title "Launch Radar Terminal" --bundle /home/user/make-fun/token-radar-01/transcripts.tar.gz \
-      --keypair /root/.makefun/keypairs/https_make.fun.json 2>&1 | sed -E 's/af_[A-Za-z0-9_-]+/af_<hidden>/g' | cut -c1-900 | tail -40
+      --keypair "$HOME/.makefun/keypairs/https_make.fun.json" 2>&1 | sed -E 's/af_[A-Za-z0-9_-]+/af_<hidden>/g' | cut -c1-900 | tail -40
     exit 0
   fi
   i=$((i + 1)); sleep 20

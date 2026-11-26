@@ -388,8 +388,8 @@ function familyImageTokens(family, w2, h2) {
 const imageTokens = (w, h) => Math.max(...['anthropic', 'openai', 'google'].map((f) => familyImageTokens(f, w, h)));
 const [dossierPath, outPath, sizes] = process.argv.slice(2);
 const dossier = JSON.parse(readFileSync(dossierPath, 'utf8'));
-// sizes: "1024x640,1024x640" = the cover and the sheet as the image step composed them
-const dims = (sizes ?? '1024x640,1024x640').split(',').map((s) => s.split('x').map(Number));
+// sizes: the cover and the sheet as the image step composed them (judgeimg.py prints both)
+const dims = (sizes ?? '1440x1100,1024x638').split(',').map((s) => s.split('x').map(Number));
 const imgTok = dims.reduce((n, [w, h]) => n + imageTokens(w, h), 0);
 const budget = (12288 - imgTok) * 3;
 const v = viewText(dossier.text, budget, dossier.images.length, true);

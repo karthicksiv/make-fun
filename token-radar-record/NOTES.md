@@ -1,5 +1,46 @@
 # Rounds
 
+## 2026-11-26
+
+**Entry as submitted:** still commit `90455a0`. This round's work is not in the entry: it is `patches/2026-11-26.patch`, which applies on that commit.
+
+**Found this round**
+
+- The judge is sent the cover whole, up to 1440 by 1440 pixels, and has been since kit level 20. The dev tools here had kept the first kit's 1024 by 640 box, so they understated what the judge can read on the cover and overstated the source text it is sent (28,356 bytes for the submitted entry, not 30,144). `tools/judgeimg.py` and `tools/judgeview.mjs` are corrected.
+- The submitted model uses a 7-day term that helps on one held-out test and hurts on the other, and says so on its cover.
+
+**Built this round**
+
+- The model now picks its own terms. TVL sets the size and time with no token sets the odds; every other candidate is added in turn by `select` and kept only if the held-out error falls on both tests. On this snapshot the value keeps chain count and leaves out 7-day growth and listing age; the odds keep category, TVL and 7-day growth.
+- Both ladders are on the page: each candidate with its two scores, a tick if kept, a cross if not. They replace the five-row tests table.
+- The best farm's plan is spelled out above the board on a wide screen: six steps, each with when, cost and minutes, then the sums and the net.
+- A name with "restaking" in it is set aside as a staked product, like "staking" already was: 197 ranked, 145 set aside (was 198 and 144).
+- The separate Model tab is gone; the readout and the evidence panes carry what it held. On a phone the evidence now sits under the board instead of being hidden.
+- The cover is 1440 by 1130, tall enough for the plan, the whole evidence rail and fourteen rows, and under the gate's 512 KiB as a PNG.
+
+**Checked**
+
+- Two runs write identical bytes, from the root shim and from the folder; the seven gate rows pass; the dossier's source text is whole (65,480 of 65,536 bytes).
+- No sideways scroll on seven views at 42 widths from 360px to 1920px.
+- 29 interaction checks pass. Six of them had the old counts typed in; they now read the counts from the page.
+- The model fits in about 0.6 s (0.46 s before), after the odds fit was changed to track each row's logit and to stop when no coefficient moves.
+- The kit's own check on the working tree with a fresh transcript bundle: 13 pass, none fail; 72.1% of counted lines are accounted for by the sessions (30% needed).
+- A blind panel of three reviewers, shown six anonymised covers at one width, placed this cover second, second and third, before the plan was added above the board. All three named the same gap: no step-by-step plan with cost and time on the cover. That is what the plan block answers; it has not been re-tested yet.
+
+**Rules watched** (kit of 26 November)
+
+- From 20 November `thinking_own_work` rejects an entry whose deliverable was copied in from another entry or downloaded; reading other entries for reference stays a note. From 23 November it also rejects code that runs a program read from an environment secret.
+- `thinking_committed`: a signed entry's transcripts must be the ones its signature names.
+- A cloud session's `claude-code-remote` server may now be declared `builtin` in the run record.
+- A placeholder word (auto, unknown, none) no longer declares a harness, model, provider or version.
+- `main.ts` needs Node 22.18 or later; the grader runs 22.23.4.
+- The competition file, the snapshot and the judge's view budget are unchanged.
+
+**Carried over**
+
+- Re-test the cover with the plan block against the same panel set.
+- The top rows are all Skip at $1,000; the what-if row says why, but a reader sees a column of Skip first.
+
 ## 2026-11-19
 
 **Entry as submitted:** commit `90455a0`. Nothing is held back: `token-radar-01/` on this branch is what make.fun holds.

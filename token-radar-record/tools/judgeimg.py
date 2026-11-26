@@ -1,11 +1,12 @@
 # Dev tool: compose the judge's two images the way dossier-view/v1 does (lanczos fit, JPEG q82 4:2:0).
+# The cover is sent whole, up to 1440x1440 (LARGE_COVER_BOX since kit level 20); the rest share a 1024x640 sheet.
 import sys
 from PIL import Image
 shots, out = sys.argv[1:-1], sys.argv[-1]
 def fit(im, w, h):
     im = im.convert('RGB'); s = min(w / im.width, h / im.height, 1)
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
-cover = fit(Image.open(shots[0]), 1024, 640)
+cover = fit(Image.open(shots[0]), 1440, 1440)
 cover.save(out + '-cover.jpg', quality=82, subsampling=2)
 rest = shots[1:]
 import math
