@@ -1,5 +1,37 @@
 # Rounds
 
+## 2026-12-01
+
+**Entry as submitted:** still commit `90455a0`. The unreleased work is now `patches/2026-12-01.patch`, which applies on that commit and replaces the patch of 26 November.
+
+**Built this round**
+
+- The board opens on the farm to run next: the best net on the board as a full row, its plan open under it (six steps, each with when, cost and minutes, then the sums and the net), the next two a click away. The ranking by implied value follows from rank 1.
+- A plan's verdict and net, its cost, its time and its play are four sortable columns; they were one cell.
+- The evidence is a full-width band above the board: both held-out ladders first, then both fits, each with its fitted formula under it. The side rail is gone, and so are three readout lines that repeated it.
+- Secondary text is brighter and a little larger.
+- The cover is 1440 by 1360.
+- "Clear them" on an empty result now clears the kind filter too.
+
+**Checked**
+
+- Two runs write identical bytes, from the root shim and from the folder; the seven gate rows pass; the dossier's source text is whole (65,366 of 65,536 bytes); the cover PNG is 511,673 bytes of the gate's 524,288.
+- No sideways scroll on seven views at 42 widths from 360px to 1920px.
+- 29 interaction checks pass, rewritten for the new board.
+- The kit of 1 December, on a tree holding the revision without this record folder: 13 pass, none fail; 72.2% of counted lines accounted for by the sessions. With the record folder in the tree the same check fails at 6%, because a patch file's lines count as unwritten: the commit that is submitted must not hold this folder.
+- Two blind panels of three, six anonymised covers at one width. The cover of 26 November with the plan block: second, second, second. The reworked cover, before the last tightening (one pinned farm, brighter text): first, first, second.
+
+**Rules watched** (kit level 91)
+
+- From 3 December a session whose own system prompt is almost all the entrant's redaction is rejected, and a log with instructions cut by hand is not eligible for rewards. This entry's log goes up as the harness wrote it.
+- A part the kit cannot carry may be declared with `--gap`; none applies here.
+- The competition file and the snapshot are unchanged.
+
+**Carried over**
+
+- The reworked cover has not been panel-tested since the last tightening.
+- One reviewer wanted more evidence on the cover: coverage of a wider range, and errors on the coefficients.
+
 ## 2026-11-26
 
 **Entry as submitted:** still commit `90455a0`. This round's work is not in the entry: it is `patches/2026-11-26.patch`, which applies on that commit.

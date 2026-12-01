@@ -9,14 +9,15 @@ const check = (name, ok, got) => console.log((ok ? 'PASS ' : 'FAIL ') + name + (
 const text = (sel) => page.locator(sel).first().innerText();
 const rows = () => page.locator('#rows tbody tr[data-open]').count();
 const RANKED = Number((await text('.top nav button.on small')).trim());
-check('board lists every ranked protocol', RANKED > 150 && (await rows()) === RANKED, await rows());
+const PINS = await page.locator('#rows tr.plan').count(), nth = (i) => page.locator('#rows tbody tr[data-open]').nth(i);
+check('board lists every ranked protocol under the farms to run next', RANKED > 150 && PINS === 1 && (await rows()) === RANKED + PINS && (await page.locator('#rows tr.plan .steps tbody tr').count()) === 7, await rows());
 await page.keyboard.press('j'); await page.keyboard.press('j'); await page.keyboard.press('k');
-check('j/k move the cursor', (await page.locator('tr.cur td').first().innerText()).split('\n')[0] === '2', await page.locator('tr.cur td').first().innerText());
+check('j/k move the cursor', (await page.locator('tr.cur td').first().innerText()) === (await nth(1).locator('td').first().innerText()), await page.locator('tr.cur td').first().innerText());
 await page.keyboard.press('Enter');
-check('enter opens the cursor row', (await text('.detail h2')) === (await text('#rows tbody tr:nth-child(2) .name')), await text('.detail h2'));
+check('enter opens the cursor row', (await text('.detail h2')) === (await nth(1).locator('.name').innerText()), await text('.detail h2'));
 check('detail lists six costed steps', (await page.locator('.detail .steps tbody tr').count()) === 7, await page.locator('.detail .steps tbody tr').count());
 await page.keyboard.press('j');
-check('j steps to the next protocol while open', (await text('.detail h2')) === (await text('#rows tbody tr:nth-child(3) .name')), await text('.detail h2'));
+check('j steps to the next protocol while open', (await text('.detail h2')) === (await nth(2).locator('.name').innerText()), await text('.detail h2'));
 await page.locator('.detail .seg button', { hasText: '$25K' }).click();
 check('deposit re-plans in place', (await text('.steps .sum')).includes('$25K'), await text('.steps .sum'));
 await page.keyboard.press('Escape');
@@ -35,7 +36,7 @@ check('heading click sorts, second click reverses', first !== (await page.locato
 await page.locator('[data-q]').fill('zzzz');
 check('empty state offers a way out', (await text('.empty')).includes('Clear them'));
 await page.locator('[data-reset]').click();
-check('clear restores the board', (await rows()) === RANKED, await rows());
+check('clear restores every row, in the order last sorted', (await rows()) === RANKED, await rows());
 for (const tab of ['Already trade', 'Set aside']) { await page.locator('.top nav button', { hasText: tab }).click(); const c = await page.locator('#rows tbody tr').count(), n = Number((await text('.top nav button.on small')).trim()); check(`${tab} lists every row its tab counts`, n > 100 && c === n, c); }
 await page.evaluate(() => { location.hash = 'tab=model'; });
 check('a link to a tab that is gone opens the board', (await page.locator('#rows tbody tr[data-open]').count()) > 150 && (await page.locator('.proof svg.chart').count()) === 2);
