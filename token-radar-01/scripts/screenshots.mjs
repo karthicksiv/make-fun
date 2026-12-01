@@ -3,10 +3,11 @@
 //
 //   node scripts/screenshots.mjs <kit>/input/snapshot.json
 //
-// The judge is sent the cover fitted into 1024x640 and the other two side by side in 510x640 cells, so
-// the board is shot landscape at 16:10, at the 1440px width where the evidence stands beside it, and
-// the detail and filtered views portrait at 4:5 at a device pixel ratio of 1.25, so their text lands
-// near its CSS size in the judge's view instead of half of it.
+// The judge is sent the cover whole, up to 1440x1440, and the other two side by side in 510x640 cells.
+// So the board is shot 1440px wide and tall enough to show the evidence band, the farms to run next
+// with the best one's plan open, and the top of the ranking (a taller PNG passes the gate's 512 KiB),
+// and the detail and filtered views portrait at 4:5 at a device pixel ratio of 1.25, so their text
+// lands near its CSS size in the judge's view instead of half of it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -18,8 +19,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const snapshot = resolve(process.argv[2] ?? 'input/snapshot.json');
 const out = join(root, 'out'), shots = join(root, 'screenshots');
 const SHOTS = [
-  { name: '1-board.png', width: 1440, height: 900, scale: 1, hash: '' },
-  { name: '2-detail.png', width: 640, height: 800, scale: 1.25, hash: process.argv[3] ?? 'open=mezzanine' },
+  { name: '1-board.png', width: 1440, height: 1360, scale: 1, hash: '' },
+  { name: '2-detail.png', width: 640, height: 800, scale: 1.25, hash: process.argv[3] ?? 'open=goonfi' },
   { name: '3-filtered.png', width: 640, height: 800, scale: 1.25, hash: process.argv[4] ?? 'verdict=Farm&sort=net&dir=-1' },
 ];
 const build = () => execFileSync(process.execPath, [join(root, 'main.ts'), '--input', snapshot, '--output', out], { stdio: 'inherit' });

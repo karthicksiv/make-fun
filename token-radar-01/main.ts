@@ -120,11 +120,14 @@ const board = {
   source: snapshot.source,
   claim: 'implied_value_usd is this entry\'s own estimate: value if launched x launch odds. It is not a forecast that a token will be issued.',
   model: {
-    value: 'sizeCurve(tvl x growthCarry(change_7d)) x launchOdds(days with no token, category)',
-    size_curve: { log10_value_at_100m_tvl: Number(radar.model.curve.a.toFixed(4)), slope: Number(radar.model.curve.b.toFixed(4)), fitted_on_traded_tokens: check.n },
+    value: 'valueIfLaunched(tvl + kept terms) x launchOdds(days with no token + kept terms)',
+    rule: 'a candidate term is kept only if the held-out error falls on both tests',
+    value_terms_kept: check.value.kept,
+    odds_terms_kept: check.odds.kept,
+    size_curve: { log10_value_at_100m_tvl: Number(radar.model.value.a.toFixed(4)), slope: Number(radar.model.value.b.toFixed(4)), fitted_on_traded_tokens: check.n },
     market_median_change_7d: radar.model.drift,
     launch_odds_horizon_days: radar.model.horizon,
-    held_out: { typical_miss_x: Number(check.miss.toFixed(3)), flat_multiple_miss_x: Number(check.tests[0].miss.toFixed(3)), launch_odds_hit_rate: Number(check.odds.hit.toFixed(3)), base_rate: Number(check.odds.base.toFixed(3)) },
+    held_out: { typical_miss_x: Number(check.miss.toFixed(3)), flat_multiple_miss_x: Number(check.value.flat.each.toFixed(3)), launch_odds_hit_rate: Number(check.odds.hit.toFixed(3)), base_rate: Number(check.odds.base.hit.toFixed(3)) },
   },
   farm_plans_at: { deposit_usd: deposit, airdrop_share: share },
   counts: { protocols: radar.rows.length, ranked: rows.length, watchlist: snapshot.watchlist.length, traded: radar.traded.length, set_aside: radar.aside.length },
@@ -171,7 +174,8 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: GAT
 const verdicts = rows.reduce((n: Record<string, number>, r: any) => ({ ...n, [r.farm.verdict]: (n[r.farm.verdict] ?? 0) + 1 }), {});
 process.stdout.write(
   `launch radar: ${radar.rows.length} protocols read: ${rows.length} ranked (all ${snapshot.watchlist.length} of the watchlist), ${radar.traded.length} already trade, ${radar.aside.length} set aside\n` +
-    `launch radar: size curve fitted on ${check.n} traded tokens, typical held-out miss x${check.miss.toFixed(2)} against x${check.tests[0].miss.toFixed(2)} for a flat multiple\n` +
+    `launch radar: size curve fitted on ${check.n} traded tokens, typical held-out miss x${check.miss.toFixed(2)} against x${check.value.flat.each.toFixed(2)} for a flat multiple\n` +
+    `launch radar: terms kept on both held-out tests: value [${check.value.kept.join(', ')}], odds [${check.odds.kept.join(', ')}]\n` +
     `launch radar: farm plans at $${deposit}: ${Object.entries(verdicts).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}\n` +
     `launch radar: wrote board.json, data.js, dashboard/ (${pageFiles.length} files), screenshots/ (${shots.length}) and dossier.json to ${out}\n`,
 );

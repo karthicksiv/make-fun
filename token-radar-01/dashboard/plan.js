@@ -69,13 +69,12 @@ function farmPlan(r, deposit, share, drift, hurdle = HURDLE) {
   const sum = (key) => steps.reduce((n, s) => n + s[key], 0);
   const fees = sum('cost'), minutes = sum('min'), forgone = daily * hold;
   const slice = full * hold / (earlier + hold), ev = r.odds * slice, net = ev - fees - forgone;
-  // per dollar deposited: what the plan earns beyond the hurdle and its proportional fees
+  // per dollar deposited, beyond the hurdle and proportional fees
   const edge = (ev - forgone) / deposit - p.bps / 1e4, fixed = fees - deposit * p.bps / 1e4;
   return {
     play: p.play, chain, hold, solved, steps, fees, minutes, forgone, slice, ev, net,
-    needOdds: (fees + forgone) / slice, // the launch odds at which the plan breaks even
-    needShare: share * (fees + forgone) / ev, // the share of the token farmers must get for it to break even
-    payFrom: edge > 0 ? fixed / edge : null, // the smallest deposit that nets above zero; null: none does
+    needOdds: (fees + forgone) / slice, // break-even launch odds
+    payFrom: edge > 0 ? fixed / edge : null, // smallest deposit that nets above zero
     perHour: net / (minutes / 60),
     verdict: net > 0 ? 'Farm' : ev > fees ? 'Thin' : 'Skip', // Thin: clears its fees, not the T-bill hurdle
   };
@@ -88,4 +87,4 @@ function planLines(r, plan, deposit) {
   return lines;
 }
 
-if (typeof module === 'object') module.exports = { farmPlan, planLines, cheapestChain, usd, PLAYS, HURDLE, HOLD, RAMP, DEFAULTS };
+if (typeof module === 'object') module.exports = { farmPlan, planLines, DEFAULTS };
