@@ -69,15 +69,11 @@ const BOARD_COLUMNS = [
 ];
 
 /** A sortable table; a click on a board row opens its detail view. */
-function table(cols, rows, pins = []) {
+function table(cols, rows) {
   const head = cols.map((c) => `<th class='${c.cls || ''}${state.sort === c.key ? (state.dir > 0 ? ' sorted up' : ' sorted') : ''}' data-sort='${c.key}' title='${c.tip || 'Sort'}'>${c.label}</th>`).join('');
   const tr = (r) => `<tr ${r.kind === 'pre' ? `data-open='${r.slug}'` : ''}>${cols.map((c) => `<td class='${c.cls || ''}'>${c.cell(r)}</td>`).join('')}</tr>`, wide = (cls, html) => `<tr class='${cls}'><td colspan='${cols.length}'>${html}</td></tr>`;
-  const n = (k) => rows.filter((r) => r.plan.verdict === k).length;
-  // the unfiltered board opens on the farm to run next, its plan spelled out, then the ranking from rank 1
-  const [best, ...then] = pins, top = best ? wide('sect', `Farm next <small>the best net of ${n('Farm')} Farm, which clear fees and the ${pct(state.hurdle)} T-bill (${n('Thin')} Thin clear fees only, ${n('Skip')} Skip, at ${cash(state.deposit)} each); then ${then.map((r) => `<button class='link' data-open='${r.slug}'>${esc(r.name)}</button> ${signed(r.plan.net)}`).join(', ')}</small>`)
-    + tr(best) + wide('plan', stepsTable(best, `${esc(best.name)}: ${best.plan.play} on ${esc(best.plan.chain)}`)) + wide('sect', `Ranked by implied value <small>${rows.length} protocols that record no token</small>`) : '';
   const empty = wide('', `<span class='empty'>No protocol matches these filters. <button class='link' data-reset>Clear them</button></span>`);
-  return `<table><thead><tr>${head}</tr></thead><tbody>${top}${rows.map(tr).join('') || empty}</tbody></table>`;
+  return `<table><thead><tr>${head}</tr></thead><tbody>${rows.map(tr).join('') || empty}</tbody></table>`;
 }
 /** Put the keyboard's cursor on a row. */
 function moveCursor(to, scroll) {
@@ -131,6 +127,15 @@ function statusLine(shown) {
   document.getElementById('status').innerHTML = `<p>${shown}</p><p class='keys'>${keys}</p>`;
 }
 
+/** Above the unfiltered ranking: the farm to run next, how its value is built, and its plan step by step. */
+function farmNext([r, ...rest]) {
+  const n = (k) => radar.board.filter((x) => x.plan.verdict === k).length, beat = Math.round(r.x.growth * 100);
+  return `<section class='next'><h3>Farm next <button class='link' data-open='${r.slug}'>${esc(r.name)}</button> <b class='${r.plan.verdict}'>${r.plan.verdict}</b> ${signed(r.plan.net)}
+    <small>the best net of ${n('Farm')} Farm, which clear fees and the ${pct(state.hurdle)} T-bill (${n('Thin')} Thin clear fees only, ${n('Skip')} Skip, at ${cash(state.deposit)} each); then ${rest.slice(0, 2).map((x) => `<button class='link' data-open='${x.slug}'>${esc(x.name)}</button> ${signed(x.plan.net)}`).join(', ')}</small></h3>
+    <p>Its value: <b>${usd(r.tvl)}</b> TVL → ${usd(sizeCurve(M.value, r.tvl))} on the size curve${CHECK.value.kept.map((k) => ` × ${termFactor(M.value, r, k).toFixed(2)} for ${TERM[k]}`).join('')} = <b>${usd(r.ifLaunched)}</b> if launched × <b>${pct(r.odds)}</b> launch odds (${span(r.age)} with no token, 7-day growth ${beat < 0 ? '−' : '+'}${Math.abs(beat)} pts against the market, ${esc(r.cat)}) = <b>${usd(r.implied)}</b> implied, rank ${r.rank}, P25–P75 ${usd(r.p25)}–${usd(r.p75)}</p>
+    ${stepsTable(r, `Its plan: ${r.plan.play} on ${esc(r.plan.chain)}`)}</section>`;
+}
+
 /** The table for the open tab. */
 function renderRows() {
   const cols = { pre: BOARD_COLUMNS, traded: TRADED_COLUMNS, aside: ASIDE_COLUMNS }[state.tab], rows = sortRows(filterRows(), cols);
@@ -139,8 +144,8 @@ function renderRows() {
   const note = state.tab === 'traded' ? 'A token already trades for these, so they are never ranked. The stand-alone ones with a market cap fit the size curve.'
     : state.tab === 'aside' ? 'These record no token, but each is a form of one that already trades, so they are never ranked.'
     : `An implied value is this radar's estimate, not a forecast that a token launches.`;
-  const pins = state.tab === 'pre' && rows.length === all && state.sort === 'rank' && state.dir > 0 ? [...rows].sort((p, q) => q.plan.net - p.plan.net).slice(0, 3) : [];
-  document.getElementById('rows').innerHTML = state.tab === 'pre' ? `${table(cols, rows, pins)}<p class='note'>${note}</p>` : `<p class='note first'>${note}</p>${table(cols, rows)}`;
+  const next = state.tab === 'pre' && rows.length === all && state.sort === 'rank' && state.dir > 0 ? farmNext([...rows].sort((p, q) => q.plan.net - p.plan.net)) : '';
+  document.getElementById('rows').innerHTML = state.tab === 'pre' ? `${next}${table(cols, rows)}<p class='note'>${note}</p>` : `<p class='note first'>${note}</p>${table(cols, rows)}`;
   statusLine(`${rows.length === all ? all : `${rows.length} of ${all}`} protocols${basket}`);
   moveCursor(cursor);
 }
@@ -180,7 +185,7 @@ function detail(r) {
       ${line(`− T-bill yield given up <small>${pct(state.hurdle)}, ${p.hold} d</small>`, usd(p.forgone))}
       ${line('Net', signed(p.net), 'sum')}</table>
       <p>The slice is the farmers' share of its value, by your part of the pool's dollars and of its days. Breaks even at ${p.needOdds > 1 ? 'no' : pct(p.needOdds)} launch odds; the model says ${pct(r.odds)}. ${p.payFrom ? `Pays from a deposit of ${usd(p.payFrom)}.` : 'No deposit size pays.'} The hold is ${p.solved < HOLD[0] ? 'the 30-day minimum: no day here out-earns a T-bill' : p.solved > HOLD[1] ? 'capped at 180 days' : 'where one more day stops out-earning a T-bill'}.</p></div>
-    <h3>On both fits</h3><div class='charts'><div>${scatter(r)}</div><div>${oddsChart(r)}</div></div></aside>`;
+    </aside>`;
 }
 
 // ---- the header, the readout and the evidence
@@ -199,7 +204,7 @@ function readout() {
   const largest = [...radar.aside].sort((p, q) => q.tvl - p.tvl).slice(0, 6);
   return `<section class='lead'><h2>What each unlaunched token would be worth, and whether farming it pays</h2><dl>
     ${row('coverage', `<span class='meter'>${part('pre', b)}${part('token', radar.traded)}${part('aside', radar.aside)}</span><b>${all}/${all}</b> protocols placed · <b>${b.filter((r) => r.watch).length}/${DATA.snapshot.watchlist.length}</b> watchlist ranked · <b>${b.length}</b> record no token · ${radar.traded.length} already trade · ${radar.aside.length} set aside`)}
-    ${row('not ranked', `${largest.map((r) => esc(r.name)).join(' · ')} · <button class='link more' data-set='tab' data-v='aside'>+${radar.aside.length - largest.length} more</button>: exchange balances, bridges and staked forms of tokens that trade. None is ranked.`)}
+    ${row('not ranked', `${largest.map((r) => esc(r.name)).join(' · ')} · <button class='link more' data-set='tab' data-v='aside'>+${radar.aside.length - largest.length} more</button>: exchange balances, bridges and staked forms of tokens that trade`)}
     ${row('model',`<code>implied value = valueIfLaunched(${names(['TVL'], CHECK.value)}) × launchOdds(${names(['time with no token'], CHECK.odds)})</code>`)}
   </dl></section>`;
 }
@@ -218,41 +223,36 @@ function evidence() {
   const out = [...CHECK.value.ladder, ...CHECK.odds.ladder].filter((s) => s.term && !s.kept).length;
   return `<aside class='proof'>
     ${pane('held out', `TVL sets the size, time with no token the odds; every other term stays only if <b>both</b> tests improve: ${out} of ${VALUE_TERMS.length + ODDS_TERMS.length} tried are left out`, ladders() + `<p class='legend'>Left out: scored on rows the fit never saw. Old→new: the older-listed half on the newer. Lower is better.</p>`)}
-    ${pane('valueIfLaunched', `P25–P75 holds ${CHECK.holds} of ${CHECK.test} newer caps`, scatter(null) + `<p class='legend'>= 10<sup>${M.value.a.toFixed(2)}</sup> × (TVL/$100M)<sup>${M.value.b.toFixed(2)}</sup>${CHECK.value.kept.map((k) => ` × ${TERM[k]}<sup>${signedNum(M.value.slopes[k].slope * Math.LN10).replace(' ', '')}</sup>`).join('')}</p>`)}
-    ${pane('launchOdds', `held-out hit ${pct(o.hit)} · base rate ${pct(o.base.hit)}`, oddsChart(null) + `<p class='legend'>logit = ${M.odds.a.toFixed(2)}${Object.keys(M.odds.w).map((k) => ` ${signedNum(M.odds.w[k])} ${LOGIT[k]}`).join('')}${o.kept.includes('category') ? ' + category' : ''}; the odds are the share gaining a token in ${M.horizon / 365} y</p>`)}
+    ${pane('valueIfLaunched', `P25–P75 holds ${CHECK.holds} of ${CHECK.test} newer caps, where 50% is stated`, scatter() + `<p class='legend'>= 10<sup>${M.value.a.toFixed(2)}</sup> × (TVL/$100M)<sup>${M.value.b.toFixed(2)}</sup>${CHECK.value.kept.map((k) => ` × ${TERM[k]}<sup>${signedNum(M.value.slopes[k].slope * Math.LN10).replace(' ', '')}</sup>`).join('')}</p>`)}
+    ${pane('launchOdds', `held-out hit ${pct(o.hit)} · base rate ${pct(o.base.hit)}`, oddsChart() + `<p class='legend'>logit = ${M.odds.a.toFixed(2)}${Object.keys(M.odds.w).map((k) => ` ${signedNum(M.odds.w[k])} ${LOGIT[k]}`).join('')}${o.kept.includes('category') ? ' + category' : ''}; the odds are the share gaining a token in ${M.horizon / 365} y</p>`)}
   </aside>`;
 }
 
 const tick = (v) => '$' + (v >= 1e9 ? v / 1e9 + 'B' : v / 1e6 + 'M');
-/** Market cap on TVL, log-log, with the fitted curve and its band. */
-function scatter(focus, W = 290, H = 124) {
-  const top = focus ? 6 : 16, x = (v) => 34 + ((Math.log10(v) - 6.7) / 3.9) * (W - 40), y = (v) => H - 16 - ((Math.log10(v) - 5) / 5.4) * (H - 16 - top),
+/** Market cap on TVL, log-log: traded tokens, the fitted curve with its band, and the board. */
+function scatter(W = 290, H = 124) {
+  const x = (v) => 34 + ((Math.log10(v) - 6.7) / 3.9) * (W - 40), y = (v) => H - 16 - ((Math.log10(v) - 5) / 5.4) * (H - 32),
     at = (shift) => [5e6, 4e10].map((t) => `${x(t)},${y(sizeCurve(M.value, t) * 10 ** shift)}`),
     dot = (r, v, cls, size) => `<circle class='${cls}' cx='${x(r.tvl).toFixed(1)}' cy='${y(v).toFixed(1)}' r='${size}'/>`;
-  const ticks =[1e7, 1e8, 1e9, 1e10].map((t) => `<text x='${x(t)}' y='${H - 4}'>${tick(t)}</text>`).join('') + [1e6, 1e8, 1e10].map((t) => `<text class='left' x='30' y='${y(t) + 3}'>${tick(t)}</text><path class='grid' d='M34 ${y(t)} H${W - 6}'/>`).join('');
+  const ticks = [1e7, 1e8, 1e9, 1e10].map((t) => `<text x='${x(t)}' y='${H - 4}'>${tick(t)}</text>`).join('') + [1e6, 1e8, 1e10].map((t) => `<text class='left' x='30' y='${y(t) + 3}'>${tick(t)}</text><path class='grid' d='M34 ${y(t)} H${W - 6}'/>`).join('');
   return `<svg class='chart' viewBox='0 0 ${W} ${H}' role='img' aria-label='Market cap against TVL for traded tokens, with the fitted size curve'>${ticks}
     <polygon class='bandfill' points='${[...at(CHECK.band[0]), ...at(CHECK.band[1]).reverse()].join(' ')}'/><polyline class='curve' points='${at(0).join(' ')}'/>
-    ${radar.tokens.map((t) => dot(t.r, t.r.mcap, 'token', 2.1)).join('')}${focus ? '' : radar.board.map((r) => dot(r, r.implied, 'pre', 1.5)).join('')}
-    ${focus ? `<path class='drop' d='M${x(focus.tvl)} ${y(focus.ifLaunched)} V${y(focus.implied)}'/>${dot(focus, focus.ifLaunched, 'ring', 4)}${dot(focus, focus.implied, 'focus', 4.5)}`
-    : `<circle class='token' cx='38' cy='6' r='2.1'/><text class='key' x='43' y='9'>${CHECK.n} caps</text><circle class='pre' cx='92' cy='6' r='2.1'/><text class='key' x='97' y='9'>board</text><path class='curve' d='M133 6 h10'/><text class='key' x='147' y='9'>fit · P25–P75</text>`}</svg>
-    ${focus ? `<p class='legend'>Size curve on ${CHECK.n} traded tokens (grey). It starts by the line, then drops by its odds.</p>` : ''}`;
+    ${radar.tokens.map((t) => dot(t.r, t.r.mcap, 'token', 2.1)).join('')}${radar.board.map((r) => dot(r, r.implied, 'pre', 1.5)).join('')}
+    <circle class='token' cx='38' cy='6' r='2.1'/><text class='key' x='43' y='9'>${CHECK.n} caps</text><circle class='pre' cx='92' cy='6' r='2.1'/><text class='key' x='97' y='9'>board</text><path class='curve' d='M133 6 h10'/><text class='key' x='147' y='9'>fit · P25–P75</text></svg>`;
 }
 
-/** Share of protocols with a token, by age. */
-function oddsChart(focus, W = 290, H = 124) {
-  const top = focus ? 10 : 16, YEARS = 5.2, BINS = [0, 0.5, 1, 1.5, 2, 3, 4, 9], x = (yrs) => 34 + (Math.min(yrs, YEARS) / YEARS) * (W - 40), y = (s) => H - 16 - s * (H - 16 - top);
-  const alone = radar.rows.filter((r) => r.alone), who = focus || { cat: '', x: { age: 0, size: 0, growth: 0 } };
+/** Share of protocols with a token, by age: the snapshot's bars, and the fitted line at $100M of TVL. */
+function oddsChart(W = 290, H = 124) {
+  const YEARS = 5.2, BINS = [0, 0.5, 1, 1.5, 2, 3, 4, 9], x = (yrs) => 34 + (Math.min(yrs, YEARS) / YEARS) * (W - 40), y = (s) => H - 16 - s * (H - 32);
+  const alone = radar.rows.filter((r) => r.alone), who = { cat: '', x: { age: 0, size: 0, growth: 0 } };
   const bars = BINS.slice(0, -1).map((from, i) => {
     const bin = alone.filter((r) => r.aged / 365 >= from && r.aged / 365 < BINS[i + 1]), s = bin.filter((r) => r.kind === 'traded').length / bin.length;
     return `<rect class='bar' x='${x(from) + 1}' y='${y(s)}' width='${x(BINS[i + 1]) - x(from) - 2}' height='${y(0) - y(s)}'/>`;
   }).join('');
-  const line = Array.from({ length: 64 }, (_, i) => 20 + i * 30).map((d) => `${x(d / 365).toFixed(1)},${y(tokenShare(M.odds, who, d)).toFixed(1)}`).join(' '),
-    mark = (days, cls) => `<circle class='${cls}' cx='${x(days / 365)}' cy='${y(tokenShare(M.odds, who, days))}' r='4'/>`;
+  const line = Array.from({ length: 64 }, (_, i) => 20 + i * 30).map((d) => `${x(d / 365).toFixed(1)},${y(tokenShare(M.odds, who, d)).toFixed(1)}`).join(' ');
   return `<svg class='chart' viewBox='0 0 ${W} ${H}' role='img' aria-label='Share of protocols recording a token by age'>
     ${[0, 1, 2, 3, 4, 5].map((t) => `<text x='${x(t)}' y='${H - 4}'>${t} y</text>`).join('')}${[0, 0.5, 1].map((s) => `<text class='left' x='30' y='${y(s) + 3}'>${pct(s)}</text><path class='grid' d='M34 ${y(s)} H${W - 6}'/>`).join('')}
-    ${bars}<polyline class='curve' points='${line}'/>${focus ? mark(focus.aged, 'focus') + mark(focus.aged + M.horizon, 'ring')
-    : `<rect class='bar' x='35' y='2' width='7' height='7'/><text class='key' x='46' y='9'>share with a token, by age</text><path class='curve' d='M204 6 h10'/><text class='key' x='218' y='9'>fit</text>`}</svg>
-    ${focus ? `<p class='legend'>${esc(who.cat)} look-alikes with a token: ${pct(tokenShare(M.odds, who))} at its age, ${pct(tokenShare(M.odds, who, who.aged + M.horizon))} two years on.</p>` : ''}`;
+    ${bars}<polyline class='curve' points='${line}'/><rect class='bar' x='35' y='2' width='7' height='7'/><text class='key' x='46' y='9'>share with a token, by age</text><path class='curve' d='M204 6 h10'/><text class='key' x='218' y='9'>fit</text></svg>`;
 }
 
 // ---- the other two groups
