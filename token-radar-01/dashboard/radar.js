@@ -13,7 +13,7 @@ const span = (days) => (days === null ? 'undated' : days < 365 ? Math.round(days
 const scopeOf = (r) => (r.watch ? 'watch' : r.tvl >= DATA.snapshot.floor_usd ? 'off' : 'early');
 const SCOPES = { watch: 'Watchlist', off: 'Off-list', early: 'Early' };
 // how the page names each term, and what it multiplies in the odds' logit
-const TERM = { growth: '7-day growth', age: 'listing age', chains: 'chain count', category: 'category', size: 'TVL' };
+const TERM = { growth: '7-day growth', age: 'listing age', chains: 'chain count', category: 'category', size: 'TVL', placebo: 'placebo' };
 const LOGIT = { age: 'ln years', size: 'ln(TVL/$100M)', growth: '× 7d vs market' };
 const names = (first, group) => [...first, ...group.kept.map((k) => TERM[k])].join(', ');
 const signedNum = (v) => (v < 0 ? '− ' : '+ ') + Math.abs(v).toFixed(2);
@@ -62,7 +62,7 @@ const BOARD_COLUMNS = [
   { key: 'ifLaunched', label: 'If launched', cls: 'num wide mid', tip: 'The size curve at its TVL, with the kept terms', val: (r) => r.ifLaunched, cell: (r) => usd(r.ifLaunched) },
   { key: 'odds', label: 'Odds', cls: 'num wide mid', tip: 'launchOdds: a look-alike records a token within two years', val: (r) => r.odds, cell: (r) => pct(r.odds) },
   { key: 'implied', label: 'Implied value', cls: 'val', tip: 'If launched × odds, over its P25–P75 range', val: (r) => r.implied, cell: valueCell },
-  { key: 'net', label: 'Verdict', cls: 'farm', tip: 'Net = expected slice − fees − T-bill yield given up', val: (r) => r.plan.net, cell: (r) => `<b class='${r.plan.verdict}'>${r.plan.verdict}</b> ${signed(r.plan.net)}<small class='sl'>slice ${usd(r.plan.ev)}</small>` },
+  { key: 'net', label: 'Verdict', cls: 'farm', tip: 'Net = expected slice − fees − T-bill yield given up', val: (r) => r.plan.net, cell: (r) => `<b class='${r.plan.verdict}'>${r.plan.verdict}</b> ${signed(r.plan.net)}<small class='sl'>${r.plan.net > 0 ? `slice ${usd(r.plan.ev)}` : r.plan.payFrom ? `pays from ${usd(r.plan.payFrom)}` : 'no size pays'}</small>` },
   { key: 'fees', label: 'Cost', cls: 'num cost', tip: 'The fees of every step', val: (r) => r.plan.fees, cell: (r) => usd(r.plan.fees) },
   { key: 'minutes', label: 'Time', cls: 'num cost', tip: 'Minutes of work over the hold', val: (r) => r.plan.minutes, cell: (r) => r.plan.minutes + ' min' },
   { key: 'hold', label: 'Farm plan', cls: 'how wide', tip: 'The play, the chain and the days held', val: (r) => r.plan.hold, cell: (r) => `${r.plan.play}<small>${esc(r.plan.chain)} · ${r.plan.hold} days</small>` },
@@ -222,7 +222,7 @@ function evidence() {
   const o = CHECK.odds, pane = (name, about, body) => `<div><h3><i>${name}</i><small>${about}</small></h3>${body}</div>`;
   const out = [...CHECK.value.ladder, ...CHECK.odds.ladder].filter((s) => s.term && !s.kept).length;
   return `<aside class='proof'>
-    ${pane('held out', `TVL sets the size, time with no token the odds; every other term stays only if <b>both</b> tests improve: ${out} of ${VALUE_TERMS.length + ODDS_TERMS.length} tried are left out`, ladders() + `<p class='legend'>Left out: scored on rows the fit never saw. Old→new: the older-listed half on the newer. Lower is better.</p>`)}
+    ${pane('held out', `TVL sets the size, time with no token the odds; every other term stays only if <b>both</b> tests improve: ${out} of ${VALUE_TERMS.length + ODDS_TERMS.length} tried are left out`, ladders() + `<p class='legend'>Left out: scored on rows the fit never saw. Old→new: the older-listed half on the newer. Lower is better. Placebo: the next row’s 7-day growth, a control.</p>`)}
     ${pane('valueIfLaunched', `P25–P75 holds ${CHECK.holds} of ${CHECK.test} newer caps, where 50% is stated`, scatter() + `<p class='legend'>= 10<sup>${M.value.a.toFixed(2)}</sup> × (TVL/$100M)<sup>${M.value.b.toFixed(2)}</sup>${CHECK.value.kept.map((k) => ` × ${TERM[k]}<sup>${signedNum(M.value.slopes[k].slope * Math.LN10).replace(' ', '')}</sup>`).join('')}</p>`)}
     ${pane('launchOdds', `held-out hit ${pct(o.hit)} · base rate ${pct(o.base.hit)}`, oddsChart() + `<p class='legend'>logit = ${M.odds.a.toFixed(2)}${Object.keys(M.odds.w).map((k) => ` ${signedNum(M.odds.w[k])} ${LOGIT[k]}`).join('')}${o.kept.includes('category') ? ' + category' : ''}; the odds are the share gaining a token in ${M.horizon / 365} y</p>`)}
   </aside>`;

@@ -30,7 +30,7 @@ const FAMILIES = [
 const HORIZON = 730; // days ahead the launch odds look
 const SWING = 0.25; // a 7-day change is read beyond the market's median week, held to +/-25%
 const REFITS = 100; // times both fits are refitted on resamples, to say how firm each rank is
-const VALUE_TERMS = ['growth', 'age', 'chains'], ODDS_TERMS = ['category', 'size', 'growth']; // the candidates, in the order tried
+const VALUE_TERMS = ['growth', 'age', 'chains', 'placebo'], ODDS_TERMS = ['category', 'size', 'growth', 'placebo']; // the candidates, in the order tried
 
 const median = (v) => quantile(v, 0.5);
 function quantile(v, q) {
@@ -61,6 +61,7 @@ function classify(snap) {
     // what each term reads: time with no token, TVL, the 7-day change beyond the market's week, chain count
     r.x = { age: Math.log(r.aged / 365), size: Math.log(r.tvl / 1e8), growth: Math.max(-SWING, Math.min(SWING, ((r.chg === null ? drift : r.chg) - drift) / 100)), chains: Math.log(r.chains.length || 1) };
   }
+  rows.forEach((r, i) => { r.x.placebo = rows[(i + 1) % rows.length].x.growth; }); // a control: the next row's growth, which a sound rule leaves out
   return Object.assign(rows, { drift });
 }
 
